@@ -830,6 +830,10 @@ html.co-rx #pcg .pcg-pie{bottom:96px}   /* con la barra de emojis, «Siguiente e
 .arm-ops>span.co-tv::after{content:"también vale";position:absolute;left:50%;top:100%;transform:translateX(-50%);margin-top:6px;font:800 12px/1 "Helvetica Neue",Arial,sans-serif;color:#16a34a;white-space:nowrap}
 .co-keys .co-res.co-tv{flex-basis:100%;font-weight:600;line-height:1.35}
 
+/* (2-dic-2026, Iago) en pausa, el ejercicio no se puede editar ni estudiar: oscurecido, desenfocado y sin poder tocarlo */
+#pcg.online.co-solo.pausa #pcgStage{pointer-events:none!important;filter:blur(14px) brightness(.4);transition:filter .2s}
+#pcg.online.co-solo.pausa .pcg-pausa-tag{display:block;top:46%;z-index:60;border-radius:12px}
+
 /* ===== CARRUSEL PRO ONLINE (grado profesional) · 20-nov-2026 ===== */
 /* «PRO» en mayúsculas y dorado (Iago, 19-nov 23:11) */
 .pcg-marca .pro,.pcg-titulo .pro{font-family:"Helvetica Neue",Arial,sans-serif;font-style:normal;font-weight:900;letter-spacing:.06em;

@@ -3282,6 +3282,11 @@ function coBotonAdel(){
   if(!window.__coAdelIv) window.__coAdelIv=setInterval(coBotonAdel,400);
   b.hidden=!(CO&&CO.solo&&MODO==='online'&&!CO.rush&&!CO.pausaT&&coAdelD()-0.3>=3);
 }
+/* (2-dic-2026, Iago: «si le das a pausa puede seguir editando… sería tiempo infinito») en pausa no se puede tocar nada del ejercicio:
+   el ejercicio se oscurece y queda bloqueado (CSS #pcg.co-solo.pausa) y las teclas de escribir no hacen nada; solo la barra espaciadora para seguir */
+if(!window.__coPausaTeclas){ window.__coPausaTeclas=true;
+  document.addEventListener('keydown',e=>{ try{ if(!CO||!CO.pausaT||MODO!=='online') return; if(e.key===' '||e.code==='Space'||e.key==='Escape') return;
+    if(/INPUT|TEXTAREA/.test((document.activeElement||{}).tagName||'')) return; e.preventDefault(); e.stopImmediatePropagation(); }catch(_){} },true); }
 async function coPausa(){
   if(!CO||!CO.solo||MODO!=='online') return;
   if(!CO.pausaT){ CO.pausaT=Date.now(); await pausa(true); return; }
