@@ -7,6 +7,10 @@
 const SB='https://woiptkyrxkbpnvioypit.supabase.co';
 const KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndvaXB0a3lyeGticG52aW95cGl0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY0NzI2ODYsImV4cCI6MjA5MjA0ODY4Nn0.B2nKgj5rD0rkdLeMIrd9KgD8lUPWsBT4Y7aCtmnvbjA';
 const QS=new URLSearchParams(location.search);
+/* (5-dic-2026, Iago, protección de datos) SOLO PARTIDA INDIVIDUAL: se retira el multijugador (anunciar partida, partidas anunciadas,
+   lobby con compañeros, chat y vídeo). Queda la partida individual con 7 compositores (8 jugadores). Deshacer: INDIVIDUAL=false
+   (y en el servidor, DESHACER-5-dic-2026-carrusel-individual-y-pulso.sql). */
+const INDIVIDUAL=true;
 let SALTO=Number(QS.get('salto'))||0;              // solo para probar deprisa (desplaza el reloj de ESTA pantalla)
 window.__coSalto=v=>{ SALTO=v; };
 const SV=(d,x)=>'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">'+d+'</svg>';
@@ -294,12 +298,12 @@ async function arrancaLobby(){
   raiz.classList.remove('en-sala'); ST.vista='lobby'; ST.partida=null; ST.est=null; ST.salaFirma=''; musicaNo(); dockNo(); chatNo(); try{ localStorage.removeItem('co_partida'); }catch(e){}
   clearInterval(POLL); clearInterval(TIC);
   await refrescaLista(); pintaLobby();
-  POLL=setInterval(async()=>{ if(ST.vista!=='lobby'||document.hidden) return; await refrescaLista(); pintaLobby(); },5000);
+  POLL=setInterval(async()=>{ if(INDIVIDUAL||ST.vista!=='lobby'||document.hidden) return; await refrescaLista(); pintaLobby(); },5000);
   TIC=setInterval(()=>{ if(ST.vista==='lobby') pintaTiempos(); },1000);
 }
 async function refrescaLista(){
   const r=await cr('lista');
-  if(r&&r.ok){ ST.lista=r.partidas||[]; ST.errNo=false; ST.abierto=r.abierto; ST.tester=r.tester; } else ST.errNo=true;
+  if(r&&r.ok){ ST.lista=INDIVIDUAL?[]:(r.partidas||[]); ST.errNo=false; ST.abierto=r.abierto; ST.tester=r.tester; } else ST.errNo=true;
 }
 
 function pintaLobby(){
@@ -339,11 +343,11 @@ function pintaLobby(){
     (ST.aviso?'<div class="banner">'+esc(ST.aviso)+'</div>':'')+
     (ST.errNo?'<div class="banner ko">No consigo conectar con el servidor. Reintento solo.</div>':'')+
     (cerrado()?'<div class="card solo"><h2>Muy pronto</h2><p class="muted" style="margin-top:0">El carrusel online estará disponible <b style="color:#fff">'+ABRE_TXT+'</b>. Te lo explico en clase; mientras, puedes ver el vídeo.</p>'+videoHTML(VIDEO_URL)+'</div>':
-    ST.solo?'<div class="card solo"><h2>Partida individual</h2><p class="muted" style="margin-top:0">Pon el volumen y pulsa «Empezar»: juegas tú solo, ahora mismo. Son unos 10 minutos y seis partes, en orden sorpresa.</p><div class="row"><button class="btn pri gr" id="bSolo">'+I.play+'Empezar</button><button class="btn" id="bNoSolo">Ver partidas anunciadas</button></div></div>':
+    (ST.solo||INDIVIDUAL)?'<div class="card solo"><h2>Partida individual</h2><p class="muted" style="margin-top:0">Pon el volumen y pulsa «Empezar»: '+(INDIVIDUAL?'juegas tú con siete compositores.':'juegas tú solo, ahora mismo.')+' Son unos 10 minutos y seis partes, en orden sorpresa.</p><div class="row"><button class="btn pri gr" id="bSolo">'+I.play+'Empezar</button>'+(INDIVIDUAL?'':'<button class="btn" id="bNoSolo">Ver partidas anunciadas</button>')+'</div></div>':
     '<div class="cols"><div class="card"><h2>Anunciar partida</h2><p class="muted" style="margin-top:0">Elige día y hora. <b style="color:#fff">Serás el anfitrión</b><span class="meg">'+I.cal+'</span></p><div class="row"><button type="button" class="fh'+(ST.hora?'':' vacio')+'" id="fhBtn"><input type="hidden" id="hora" value="'+esc(ST.hora||'')+'"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span class="ph">Elige día y hora</span><span class="vl">'+esc(lmfTexto(ST.hora||''))+'</span></button><button class="btn pri" id="bAnunciar"'+(ST.hora?'':' disabled')+'>'+I.cal+'Anunciar</button></div></div>'+
     '<div class="card"><h2>Partida individual</h2><p class="muted" style="margin-top:0">Empieza una partida tú solo, ahora mismo.</p><button class="btn" id="bAhora">'+I.play+'Jugar ahora</button></div></div>'+
     '<div class="card"><h2>Partidas anunciadas</h2>'+(lista||'<p class="muted" style="margin:6px 0">Ahora mismo no hay ninguna. ¡Anuncia tú la primera!</p>')+'</div>')+
-    (ST.solo||cerrado()?'':'<p class="muted" style="font-size:13px">Cada partida dura unos 10 minutos y tiene seis partes, en orden sorpresa. Si la terminas, su tiempo se suma a tu actitud (mismos topes de siempre).'+(VIDEO_URL?' <button type="button" class="btn peq vvb" id="bVid">'+I.play+(ST.vid?'Ocultar vídeo':'Ver vídeo')+'</button>':'')+'</p>'+(ST.vid&&VIDEO_URL?'<div class="card">'+videoHTML(VIDEO_URL)+'</div>':''));
+    (ST.solo||INDIVIDUAL||cerrado()?'':'<p class="muted" style="font-size:13px">Cada partida dura unos 10 minutos y tiene seis partes, en orden sorpresa. Si la terminas, su tiempo se suma a tu actitud (mismos topes de siempre).'+(VIDEO_URL?' <button type="button" class="btn peq vvb" id="bVid">'+I.play+(ST.vid?'Ocultar vídeo':'Ver vídeo')+'</button>':'')+'</p>'+(ST.vid&&VIDEO_URL?'<div class="card">'+videoHTML(VIDEO_URL)+'</div>':''));
   if(enInput){ const h=document.getElementById('hora'); if(h&&valorHora) h.value=valorHora; }
   enlaza();
   const bv=document.getElementById('bVid'); if(bv) bv.onclick=()=>abreMp4L(VIDEO_URL);   /* (24-nov) a pantalla completa y cargado entero */
@@ -658,7 +662,7 @@ function pintaSala(){
     '<button class="btn" id="bSalir" title="Salir del lobby">←<span class="tx"> Salir</span></button></div></div></div>'+
     '<div class="card"><div class="row" style="justify-content:space-between;align-items:baseline"><h2>Jugadores · '+dentro.length+' dentro</h2><span class="muted resumen'+(pend.length?'':' todos')+'">'+(pend.length?'':I.ok)+esc(resumen)+'</span></div>'+
     '<div class="plaza" id="coPlaza">'+(dentro.map(j=>mono(j,false)).join('')+pend.map(j=>mono(j,true)).join('')||'<span class="muted">Nadie todavía.</span>')+'</div>'+
-    (dentro.length<5?'<p class="muted nota" style="margin:14px 0 0">🤖 Si al empezar hay menos de 5 jugadores, se suman bots con nombre de compositor hasta completar 5.</p>':'')+'</div>'+
+    (dentro.length<8?'<p class="muted nota" style="margin:14px 0 0">🤖 Si al empezar hay menos de 8 jugadores, se suman bots con nombre de compositor hasta completar 8.</p>':'')+'</div>'+
     '';
   { const mi=app.querySelector('.mono.yo:not(.fuera)'); const yoJ=js.find(j=>j.yo); if(mi&&yoJ&&!yoJ.profe){ mi.classList.toggle('nuevo',!yoJ.av&&!ST.miAv); mi.onclick=()=>abreEd(yoJ); } }
   montaVivos(dentro,llegan);
@@ -711,7 +715,8 @@ function empiezaJuego(est){
   try{ localStorage.setItem('co_partida',p.id); }catch(e){}
   PCOnline.jugar({id:p.id,inicio:new Date(p.inicio).getTime(),semilla:p.semilla,now:sNow,cr:cr,est:est,
     /* (20-nov 18:14, Iago) bots hasta completar 5 jugadores (el número lo fija el servidor al empezar); el Tester, en su individual, 8 */
-    bots:(p.bots!=null?Number(p.bots):Math.max(0,5-(est.jugadores||[]).filter(j=>j.dentro).length)), solo:ST.soloId===p.id,
+    bots:(INDIVIDUAL?Math.max(Number(p.bots)||0,8-(est.jugadores||[]).filter(j=>j.dentro).length):(p.bots!=null?Number(p.bots):Math.max(0,8-(est.jugadores||[]).filter(j=>j.dentro).length))),   /* (5-dic-2026, Iago) 7 compositores: 8 jugadores */
+    solo:ST.soloId===p.id,
     /* (19-nov) sin pings: la actitud se apunta al terminar la partida (suite_cr_actividad) */
     onFin:(act)=>{ try{ localStorage.removeItem('co_partida'); }catch(e){} raiz.style.display=''; arrancaLobby(); muestraActitud(act); }});
   avisoSonido();
@@ -763,7 +768,7 @@ window.LobbyOnline={ arranca:async function(){
     ST.aviso=r&&r.error==='ya_tienes_una'?'Ya tienes una partida abierta: espera a que termine.':'No he podido empezar la partida individual.';
   }
   if(QS.get('solo')==='1'&&raiz.style.visibility==='hidden'&&ST.vista!=='juego'&&!ST.soloId){ raiz.style.visibility=''; try{ PCOnline.fondoLobby(true); }catch(e){} }
-  const QP=QS.get('p');
+  const QP=INDIVIDUAL?null:QS.get('p');
   if(QP&&/^[0-9a-f-]{36}$/i.test(QP)){
     try{ history.replaceState(null,'',location.pathname); }catch(e){}
     if(QS.get('e')==='1'){ const r0=await cr('entrar',{p_partida:QP}); if(r0&&r0.ok){ try{ localStorage.setItem('co_partida',QP); }catch(e){} } }

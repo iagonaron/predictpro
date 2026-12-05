@@ -3144,7 +3144,7 @@ async function coPrep(finOff){
   if(!p.querySelector('.co-llegan')){ const js=((CO.est&&CO.est.jugadores)||[]).filter(j=>j.dentro), yoJ=js.find(j=>j.yo)||null;
     const gente=(yoJ?[yoJ]:[]).concat(js.length<=6?js.filter(j=>!j.yo):[]), bots=CO.bots||[];
     const ficha=(f,cls)=>'<div class="ll '+cls+'"><span class="co-avr" data-avid="'+coEsc(f.id)+'">'+coAvHTML(f,{cara:'sonrisa'})+'</span><b>'+coEsc(f.yo?'Tú':f.nombre)+'</b></div>';
-    const d=el('div','co-llegan',(bots.length?'<div class="lb">🤖 '+(bots.length===1?'Se suma 1 compositor':'Se suman '+bots.length+' compositores')+'</div>':'')+
+    const d=el('div','co-llegan'+((gente.length+bots.length)>6?' muchas':''),(bots.length?'<div class="lb">🤖 '+(bots.length===1?'Se suma 1 compositor':'Se suman '+bots.length+' compositores')+'</div>':'')+
       '<div class="fichas">'+gente.map(f=>ficha(f,'on'+(f.yo?' yo':''))).join('')+bots.map(f=>ficha(f,'bot')).join('')+'</div>');
     p.appendChild(d);
     d.querySelectorAll('.ll.bot').forEach((b,k)=>setTimeout(()=>{ b.classList.add('on'); try{ coBlip(587+k*98,ahora()+0.01,0.14,0.05,'triangle'); }catch(e){} },900+k*1300));
@@ -3212,6 +3212,7 @@ function coParar(vuelve){
 }
 /* (19-nov, Iago) 8 compañeros inventados para probar: cada uno con su nivel; puntos por fase con la misma escala (0–1000) */
 /* (20-nov-2026 18:14, Iago) bots: si al empezar hay menos de 5 jugadores, se completan hasta 5 (el servidor fija cuántos).
+   (5-dic-2026, Iago) solo partida individual y más densa: 7 compositores, 8 jugadores.
    Nombre de compositor (para que se sepa que son bots) y nivel al azar en cada partida (21-nov: de 4 a 9, ver NIV): puede tocar uno que
    lo hace fatal o uno que es un crack, pero NUNCA llega al pleno (si un alumno lo hace perfecto, siempre gana al bot).
    Todo sale de la semilla de la partida: todos ven los mismos bots y los mismos puntos. */
