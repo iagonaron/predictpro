@@ -261,7 +261,7 @@ function cuando(iso){
 }
 function grupoTxt(g){ return g?String(g).replace(/ge$/i,'').toUpperCase().replace(/^(\d)([A-Z])/,'$1.º $2'):''; }
 const ESPIRAL=c=>'<svg viewBox="0 0 44 44"><g fill="none" stroke="'+c+'" stroke-linecap="round"><path d="M22 4 a18 18 0 1 0 18 18" stroke-width="3"/><path d="M22 10 a12 12 0 1 1 -12 12" stroke-width="2.4" opacity=".7"/></g><circle cx="40" cy="22" r="3" fill="'+c+'"/></svg>';
-const CABECERA='<div class="top"><div class="logo"><div class="lg" id="coLogo"></div><div class="nm"><div class="tt"><span class="car">Carrusel</span><span class="pro">PRO</span><span class="onl">Online</span></div><div class="kick">Grado Profesional</div></div></div><div class="sp"></div><span class="tag" id="estPiano"></span><button class="btn" id="bSonido" title="Comprobar el sonido">'+I.spk+'<span class="tx">Probar sonido</span></button></div>';
+const CABECERA='<div class="top"><div class="logo"><div class="lg" id="coLogo"></div><div class="nm"><div class="tt"><span class="car">Carrusel</span><span class="pro">PRO</span><span class="onl">Interactivo</span></div><div class="kick">Grado Profesional</div></div></div><div class="sp"></div><span class="tag" id="estPiano"></span><button class="btn" id="bSonido" title="Comprobar el sonido">'+I.spk+'<span class="tx">Probar sonido</span></button></div>';
 
 /* ---------- ventana de confirmación (estética PreDict) ---------- */
 function confirma(titulo,texto,okTxt,noTxt){
@@ -291,7 +291,7 @@ let POLL=null, TIC=null;
 
 function sinCuenta(){
   cab.classList.add('sin-sonido'); app.innerHTML=
-    '<div class="card"><h2>Entra primero en el portal</h2><p>Para jugar tienes que haber entrado en el portal de Grado Profesional con tu cuenta. Entra desde el portal y pulsa el botón de Carrusel PRO Online.</p><p><a class="btn pri" style="text-decoration:none;display:inline-block" href="https://gp.lmathome.es/">Ir al portal</a></p></div>';
+    '<div class="card"><h2>Entra primero en el portal</h2><p>Para jugar tienes que haber entrado en el portal de Grado Profesional con tu cuenta. Entra desde el portal y pulsa el botón del carrusel.</p><p><a class="btn pri" style="text-decoration:none;display:inline-block" href="https://gp.lmathome.es/">Ir al portal</a></p></div>';
 }
 
 async function arrancaLobby(){
@@ -342,7 +342,7 @@ function pintaLobby(){
   app.innerHTML=
     (ST.aviso?'<div class="banner">'+esc(ST.aviso)+'</div>':'')+
     (ST.errNo?'<div class="banner ko">No consigo conectar con el servidor. Reintento solo.</div>':'')+
-    (cerrado()?'<div class="card solo"><h2>Muy pronto</h2><p class="muted" style="margin-top:0">El carrusel online estará disponible <b style="color:#fff">'+ABRE_TXT+'</b>. Te lo explico en clase; mientras, puedes ver el vídeo.</p>'+videoHTML(VIDEO_URL)+'</div>':
+    (cerrado()?'<div class="card solo"><h2>Muy pronto</h2><p class="muted" style="margin-top:0">El carrusel interactivo estará disponible <b style="color:#fff">'+ABRE_TXT+'</b>. Te lo explico en clase; mientras, puedes ver el vídeo.</p>'+videoHTML(VIDEO_URL)+'</div>':
     (ST.solo||INDIVIDUAL)?'<div class="card solo"><h2>Partida individual</h2><p class="muted" style="margin-top:0">Pon el volumen y pulsa «Empezar»: '+(INDIVIDUAL?'juegas tú con siete compositores.':'juegas tú solo, ahora mismo.')+' Son unos 10 minutos y seis partes, en orden sorpresa.</p><div class="row"><button class="btn pri gr" id="bSolo">'+I.play+'Empezar</button>'+(INDIVIDUAL?'':'<button class="btn" id="bNoSolo">Ver partidas anunciadas</button>')+'</div></div>':
     '<div class="cols"><div class="card"><h2>Anunciar partida</h2><p class="muted" style="margin-top:0">Elige día y hora. <b style="color:#fff">Serás el anfitrión</b><span class="meg">'+I.cal+'</span></p><div class="row"><button type="button" class="fh'+(ST.hora?'':' vacio')+'" id="fhBtn"><input type="hidden" id="hora" value="'+esc(ST.hora||'')+'"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span class="ph">Elige día y hora</span><span class="vl">'+esc(lmfTexto(ST.hora||''))+'</span></button><button class="btn pri" id="bAnunciar"'+(ST.hora?'':' disabled')+'>'+I.cal+'Anunciar</button></div></div>'+
     '<div class="card"><h2>Partida individual</h2><p class="muted" style="margin-top:0">Empieza una partida tú solo, ahora mismo.</p><button class="btn" id="bAhora">'+I.play+'Jugar ahora</button></div></div>'+
@@ -360,7 +360,7 @@ function enlaza(){
   pintaPiano();
   const solo=async(bt)=>{ audioListo(); bt.disabled=true; raiz.style.visibility='hidden'; try{ PCOnline.previa(15); }catch(e){} const r=await cr('crear');
     if(r&&r.ok){ ST.soloId=r.id; if(ST.tester) ST.bots=r.id; await cr('empezar',{p_partida:r.id,p_duracion:700}); ST.solo=false; await entraEnSala(r.id); }
-    else { raiz.style.visibility=''; try{ PCOnline.fondoLobby(true); }catch(e){} ST.aviso=r&&r.error==='aun_no'?'El carrusel online se abre '+ABRE_TXT+'.':r&&r.error==='ya_tienes_una'?'Ya tienes una partida abierta: espera a que termine.':'No he podido empezar la partida.'; bt.disabled=false; pintaLobby(); } };
+    else { raiz.style.visibility=''; try{ PCOnline.fondoLobby(true); }catch(e){} ST.aviso=r&&r.error==='aun_no'?'El carrusel interactivo se abre '+ABRE_TXT+'.':r&&r.error==='ya_tienes_una'?'Ya tienes una partida abierta: espera a que termine.':'No he podido empezar la partida.'; bt.disabled=false; pintaLobby(); } };
   const ah=document.getElementById('bAhora'); if(ah) ah.onclick=()=>solo(ah);
   const bso=document.getElementById('bSolo'); if(bso) bso.onclick=()=>solo(bso);
   const bns=document.getElementById('bNoSolo'); if(bns) bns.onclick=()=>{ ST.solo=false; pintaLobby(); };
@@ -373,7 +373,7 @@ function enlaza(){
     an.disabled=true;
     const r=await cr('crear',{p_programada:d.toISOString()});
     if(r&&r.ok){ ST.aviso='Partida anunciada para '+cuando(d.toISOString())+'.'; ST.hora=''; await refrescaLista(); }
-    else ST.aviso=r&&r.error==='aun_no'?'El carrusel online se abre '+ABRE_TXT+'.':r&&r.error==='hora'?'La hora debe estar entre 10 minutos y 7 días desde ahora.':'No he podido anunciar la partida.';
+    else ST.aviso=r&&r.error==='aun_no'?'El carrusel interactivo se abre '+ABRE_TXT+'.':r&&r.error==='hora'?'La hora debe estar entre 10 minutos y 7 días desde ahora.':'No he podido anunciar la partida.';
     pintaLobby();
   };
   app.querySelectorAll('button[data-a]').forEach(bt=>bt.onclick=async()=>{
@@ -748,7 +748,7 @@ function esMovil(){ try{ if(QS.get('movil')==='1') return true; if(QS.get('movil
 async function pantallaMovil(){
   const pid=QS.get('p')||(()=>{ try{ return localStorage.getItem('co_partida'); }catch(e){ return null; } })();
   app.innerHTML='<div class="card movil"><div class="ico"><svg viewBox="0 0 64 40" width="96" height="60" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="34" height="24" rx="2.5"/><path d="M1 33h40"/><rect x="45" y="6" width="17" height="28" rx="3"/><path d="M52 30h3"/></svg></div><h2>Con el móvil no se puede jugar</h2>'+
-    '<p>El Carrusel Online solo funciona en un <b>ordenador</b> o una <b>tablet</b>. Entra desde uno de ellos con tu misma cuenta.</p>'+
+    '<p>El Carrusel Interactivo solo funciona en un <b>ordenador</b> o una <b>tablet</b>. Entra desde uno de ellos con tu misma cuenta.</p>'+
     '<p class="muted">Si ahora no tienes otro dispositivo a mano, tranquilo: no pierdes actitud por esta partida. Recuérdalo para la próxima vez.</p></div>';
   const bs=document.getElementById('bSonido'); if(bs) bs.hidden=true;
   if(pid&&CUENTA){ try{ await cr('movil',{p_partida:pid}); }catch(e){} }
