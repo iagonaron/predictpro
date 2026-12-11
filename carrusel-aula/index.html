@@ -973,6 +973,10 @@ html[data-fondo="multi"] .foot{display:none}
 }
 #s-player-join .hero-spiral{width:84px}
 #s-player-join.encurso .hero-spiral{display:none}
+/* (11-dic-2026, Iago) aviso fijo sobre la casilla: nick o alias, no el nombre */
+.pj-alias-aviso{width:100%;max-width:340px;font-size:14px;line-height:1.35;color:var(--muted)}
+.pj-alias-aviso b{display:block;color:#fff;font-weight:800}
+@media (max-height:480px) and (orientation:landscape){ .pj-alias-aviso{font-size:12.5px;max-width:520px} .pj-alias-aviso b{display:inline} }
 </style>
 </head>
 <body>
@@ -1121,8 +1125,9 @@ html[data-fondo="multi"] .foot{display:none}
   <h1 class="brand wm" style="font-size:30px"><span class="carr">Carrusel</span><span class="pro">PRO</span></h1>
   <div class="waitmsg" style="font-size:15px">Sala <b id="pjCode" style="color:var(--gold)">····</b></div>
   <div class="pj-encurso" id="pjEnCurso" style="display:none"><b>Partida en curso</b>¿Ya estabas jugando? Escribe el mismo alias y conservas tus puntos.</div>
+  <div class="pj-alias-aviso" id="pjAliasAviso">Escribe un nick o alias. <b>Evita poner tu nombre tal cual.</b></div>
   <div class="box">
-    <input type="text" id="alias" maxlength="16" placeholder="Tu alias (no tu nombre)" autocomplete="off">
+    <input type="text" id="alias" maxlength="16" placeholder="Tu nick o alias" autocomplete="off">
     <button class="btn-gold" id="btnJoin">Entrar</button>
   </div>
   <button class="land-host" id="pjHome">← Cambiar de sala / inicio</button>
@@ -2835,6 +2840,10 @@ const YO_KEY='pcarrusel_yo', YO_HORAS=6;
 function yoLeer(code){ try{ const o=JSON.parse(localStorage.getItem(YO_KEY)||'null'); if(o && o.code===code && o.id && o.alias && (Date.now()-(o.t||0))<YO_HORAS*3600000) return o; }catch(_){} return null; }
 function yoGuardar(){ try{ if(PL.code&&PL.id&&PL.alias) localStorage.setItem(YO_KEY, JSON.stringify({code:PL.code,id:PL.id,alias:PL.alias,t:Date.now()})); }catch(_){} }
 function yoOlvidar(){ try{ localStorage.removeItem(YO_KEY); }catch(_){} }
+/* (11-dic-2026, Iago) el aparato recuerda el último alias y lo deja escrito en la casilla; se puede cambiar. Solo en este navegador. */
+const ALIAS_KEY='pcarrusel_alias';
+function aliasRecordado(){ try{ return String(localStorage.getItem(ALIAS_KEY)||'').slice(0,16); }catch(_){ return ''; } }
+function aliasRecordar(a){ try{ if(a) localStorage.setItem(ALIAS_KEY, String(a).slice(0,16)); }catch(_){} }
 function playerEsperaTxt(t){ const w=document.querySelector('#s-player-wait .waitmsg'); if(!w) return; if(PL._espera0==null) PL._espera0=w.textContent; w.textContent=(t==null?PL._espera0:t); }
 function playerNota(t){ let n=document.getElementById('rejoinNote');
   if(!n){ n=document.createElement('div'); n.id='rejoinNote'; n.className='rejoin-note'; document.body.appendChild(n); }
@@ -2851,6 +2860,7 @@ function initPlayer(code,enCurso){
   showScreen('s-player-join');
   if(enCurso){ const sj=$('#s-player-join'), av=$('#pjEnCurso'), bj=$('#btnJoin'); if(sj) sj.classList.add('encurso'); if(av) av.style.display=''; if(bj) bj.textContent='Sumarse'; }   // (6-oct-2026) llega por el QR de la pausa
   $('#btnJoin').addEventListener('click',playerJoin);
+  { const ar=aliasRecordado(), ai=$('#alias'); if(ar && ai && !ai.value) ai.value=ar; }
   $('#alias').addEventListener('keydown',e=>{ if(e.key==='Enter') playerJoin(); });
   const home=$('#pjHome'); if(home) home.addEventListener('click',()=>{ location.href=location.pathname; });
   // botón SALIR del juego (siempre disponible) + confirmación
@@ -2871,7 +2881,7 @@ function playerEntrar(alias){
   if(PL._entrando) return; PL._entrando=true;   // (6-oct-2026) un solo canal aunque se pulse dos veces
   wakeOn();   // pantalla encendida
   PL.alias=String(alias).slice(0,16); $('#pwAlias').textContent=PL.alias; $('#prAlias').textContent=PL.alias;
-  yoGuardar();
+  yoGuardar(); aliasRecordar(PL.alias);
   playerConnect();
 }
 function isRoundScreenOn(){ const on=document.querySelector('.screen.on'); return !!(on && ['s-landing','s-player-join','s-player-wait'].indexOf(on.id)<0); }
