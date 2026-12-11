@@ -292,7 +292,7 @@ function editor(p){ css(); p=p||{}; const nom=p.nombre||'', gen=generoDe(nom), l
   const cols=(campo,lista,tit)=>'<div class="h">'+tit+'</div><div class="cols">'+lista.map(c=>'<button type="button" class="'+(ED.cfg[campo]===c?'on':'')+'" style="background:'+c+'" data-campo="'+campo+'" data-k="'+c+'"></button>').join('')+'</div>';
   function pinta(){
     w.querySelector('.pv').style.setProperty('--c',ED.cfg.color);
-    w.querySelector('.pv').innerHTML='<div class="gr">'+av({},{vivoFondo:true})+'</div><div class="n">'+(nom||'Tú')+'</div><div class="i">'+(p.elegirIns?(ED.insNom?ED.insNom:'Elige tu instrumento'):'Tu instrumento sale solo, de tu ficha')+'</div><div class="bo">¡Vamos!</div>';
+    w.querySelector('.pv').innerHTML='<div class="gr">'+av({},{vivoFondo:true})+'</div><div class="n">'+(nom||'Tú')+'</div><div class="i">'+(p.elegirIns?(ED.insNom?ED.insNom:'Elige tu instrumento'):(p.sinIns?'':'Tu instrumento sale solo, de tu ficha'))+'</div><div class="bo">¡Vamos!</div>';
     w.querySelector('.tabs').innerHTML=TABS.map(([k,n])=>'<button type="button" class="'+(ED.tab===k?'on':'')+'" data-tab="'+k+'">'+n+'</button>').join('');
     let h=''; const T=ED.tab;
     if(T==='ins') h='<div class="h">¿Qué instrumento tocas? Saldrá en tu avatar en todas las partidas</div><div class="grid">'+Object.keys(AV_INSTR).map(k=>'<div class="op'+(ED.insNom===k?' on':'')+'" data-ins="'+k+'">'+render(ED.cfg,{ins:AV_INSTR[k],quieto:true})+k+'</div>').join('')+'</div>';

@@ -249,7 +249,48 @@ async function rpc(fn,args){
     return j;
   }catch(e){ return {ok:false,error:'red'}; }
 }
-const cr=(fn,extra)=>rpc('suite_cr_'+fn,Object.assign({p_cuenta:CUENTA},extra||{}));
+/* ===== (11-dic-2026, SEGURIDAD · decisión 585, Iago 09:51) PARTIDA INDIVIDUAL SIN CUENTA =====
+   Con el pase de curso ya no hay cuentas de alumnos: quien llega sin cuenta juega la partida individual de siempre (tú con siete
+   compositores), pero TODO ocurre en este aparato. Este bloque hace de «servidor» en local: mismas respuestas que suite_cr_*,
+   sin llamar a la nube y sin guardar nada de la partida en ningún sitio. Jugador: «Tú», sin nombre y sin instrumento.
+   El avatar se recuerda en el aparato (cookie lm_av_gp de .lmathome.es, para que lo vean igual el portal y el juego, y
+   localStorage co_avatar). Lo único que se lee de la nube es la lección de Intervalia por la que va la clase (dato del curso,
+   público, el mismo que usa el carrusel del aula): sin ella, lección 0.
+   Con cuenta (las del profesor) todo sigue EXACTAMENTE como antes. Deshacer: git revert de este cambio. */
+const LOCAL=!CUENTA;
+const AV_COOKIE='lm_av_gp';
+function avLocalLee(){
+  try{ const m=document.cookie.match(new RegExp('(?:^|;\\s*)'+AV_COOKIE+'=([^;]+)')); if(m){ const c=JSON.parse(decodeURIComponent(m[1])); if(c&&typeof c==='object') return c; } }catch(e){}
+  try{ const c=JSON.parse(localStorage.getItem('co_avatar')||'null'); if(c&&typeof c==='object') return c; }catch(e){}
+  return null; }
+function avLocalGuarda(cfg){
+  try{ localStorage.setItem('co_avatar',JSON.stringify(cfg)); }catch(e){}
+  try{ const v=encodeURIComponent(JSON.stringify(cfg)); if(v.length<3500) document.cookie=AV_COOKIE+'='+v+'; path=/; max-age=31536000; SameSite=Lax'+(/(^|\.)lmathome\.es$/i.test(location.hostname)?'; domain=.lmathome.es':'')+(location.protocol==='https:'?'; Secure':''); }catch(e){} }
+const SRV=(function(){
+  let P=null, R=[], LEC=null;
+  const yo=()=>({id:'tu',nombre:'Tú',grupo:'',yo:true,dentro:true,resp:'si',av:avLocalLee(),ins:null});
+  async function leccion(){
+    if(LEC!=null) return LEC;
+    try{ const r=await fetch(SB+'/rest/v1/app_config?select=value&key=eq.carrusel_ge_semilla',{cache:'no-store',headers:{apikey:KEY,Authorization:'Bearer '+KEY}});
+      const f=await r.json(), v=f&&f[0]&&f[0].value, n=v?Number(v.leccion):NaN; LEC=Number.isFinite(n)?Math.max(0,Math.min(15,Math.floor(n))):0; }catch(e){ LEC=0; }
+    return LEC; }
+  return async function(fn,x){ x=x||{};
+    switch(fn){
+      case 'lista': return {ok:true,abierto:true,tester:false,partidas:[]};
+      case 'crear': { const t=new Date(Date.now()).toISOString(); P={id:'local-'+Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36),estado:'abierta',tipo:'ahora',programada:t,auto:t,inicio:null,semilla:null,bots:7,anfitrion_id:'tu',soy_anfitrion:true,soy_creador:true}; R=[]; return {ok:true,id:P.id}; }
+      case 'empezar': { if(!P||x.p_partida!==P.id) return {ok:false,error:'no_existe'};
+        P.estado='en_juego'; P.inicio=new Date(sNow()+6000).toISOString(); P.bots=7; if(P.semilla==null) P.semilla=Math.floor(Math.random()*1000000)+1000000*(await leccion()); return {ok:true}; }
+      case 'estado': return (P&&x.p_partida===P.id)?{ok:true,p:Object.assign({},P),jugadores:[yo()],resp:R.slice()}:{ok:false,error:'no_existe'};
+      case 'responder': { if(!P||x.p_partida!==P.id) return {ok:false,error:'no_existe'}; R=R.filter(r=>r.fase!==x.p_fase); R.push({id:'tu',fase:x.p_fase,puntos:x.p_puntos,ms:x.p_ms}); return {ok:true}; }
+      case 'avatar_guardar': avLocalGuarda(x.p_cfg); return {ok:true,cfg:x.p_cfg};
+      case 'salir': case 'cancelar': P=null; R=[]; return {ok:true};
+      case 'reacciones': return {ok:true,r:[]};
+      case 'reaccion': case 'adelanta': case 'pausa': return {ok:true};
+      case 'actividad': return {ok:false,error:'sin_cuenta'};
+      default: return {ok:false,error:'sin_cuenta'};
+    } };
+})();
+const cr=(fn,extra)=>LOCAL?SRV(fn,extra):rpc('suite_cr_'+fn,Object.assign({p_cuenta:CUENTA},extra||{}));
 
 /* ---------- textos ---------- */
 function mmss(s){ s=Math.max(0,Math.ceil(s)); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); }
@@ -572,7 +613,7 @@ let ED=null;
 /* (20-nov 23:10, Iago «Monta los avatares») el editor nuevo (avatares v3): Color, Fondo, Cara base, Peinado, Gorro, Gafas, Ropa
    y Complementos (uno de cara y uno de cuello); cada opción se ve con el avatar completo */
 function abreEd(j,alCerrar){
-  AV3.editor({cfg:avCfg(j), nombre:(j&&j.nombre)||'', ins:(j&&AV_INSTR[j.ins])||null, onCerrar:alCerrar,
+  AV3.editor({cfg:avCfg(j), nombre:(j&&j.nombre)||'', ins:(j&&AV_INSTR[j.ins])||null, sinIns:LOCAL, onCerrar:alCerrar,
     onGuardar:async cfg=>{ let r=null; try{ r=await cr('avatar_guardar',{p_cfg:cfg}); }catch(e){}
       if(r&&r.ok){ ST.miAv=r.cfg; window.__coMiAv=r.cfg; try{ localStorage.setItem('co_avatar',JSON.stringify(r.cfg)); }catch(e){} ST.salaFirma=''; try{ pintaSala(); }catch(e){} toast('<b>Avatar guardado: así saldrás en todas las partidas</b>'); return true; }
       toast('<b>No he podido guardarlo. Prueba otra vez.</b>'); return false; } }); }
@@ -718,7 +759,7 @@ function empiezaJuego(est){
     bots:(INDIVIDUAL?Math.max(Number(p.bots)||0,8-(est.jugadores||[]).filter(j=>j.dentro).length):(p.bots!=null?Number(p.bots):Math.max(0,8-(est.jugadores||[]).filter(j=>j.dentro).length))),   /* (5-dic-2026, Iago) 7 compositores: 8 jugadores */
     solo:ST.soloId===p.id,
     /* (19-nov) sin pings: la actitud se apunta al terminar la partida (suite_cr_actividad) */
-    onFin:(act)=>{ try{ localStorage.removeItem('co_partida'); }catch(e){} raiz.style.display=''; arrancaLobby(); muestraActitud(act); }});
+    onFin:(act)=>{ try{ localStorage.removeItem('co_partida'); }catch(e){} raiz.style.display=''; arrancaLobby(); if(!LOCAL) muestraActitud(act); }});
   avisoSonido();
 }
 /* (19-nov 21:05, Iago) al volver al lobby, cuánto has ganado de actitud con esta partida */
@@ -748,14 +789,14 @@ function esMovil(){ try{ if(QS.get('movil')==='1') return true; if(QS.get('movil
 async function pantallaMovil(){
   const pid=QS.get('p')||(()=>{ try{ return localStorage.getItem('co_partida'); }catch(e){ return null; } })();
   app.innerHTML='<div class="card movil"><div class="ico"><svg viewBox="0 0 64 40" width="96" height="60" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="34" height="24" rx="2.5"/><path d="M1 33h40"/><rect x="45" y="6" width="17" height="28" rx="3"/><path d="M52 30h3"/></svg></div><h2>Con el móvil no se puede jugar</h2>'+
-    '<p>El Carrusel Interactivo solo funciona en un <b>ordenador</b> o una <b>tablet</b>. Entra desde uno de ellos con tu misma cuenta.</p>'+
-    '<p class="muted">Si ahora no tienes otro dispositivo a mano, tranquilo: no pierdes actitud por esta partida. Recuérdalo para la próxima vez.</p></div>';
+    '<p>El Carrusel Interactivo solo funciona en un <b>ordenador</b> o una <b>tablet</b>. '+(LOCAL?'Entra desde uno de ellos.':'Entra desde uno de ellos con tu misma cuenta.')+'</p>'+
+    (LOCAL?'':'<p class="muted">Si ahora no tienes otro dispositivo a mano, tranquilo: no pierdes actitud por esta partida. Recuérdalo para la próxima vez.</p>')+'</div>';
   const bs=document.getElementById('bSonido'); if(bs) bs.hidden=true;
   if(pid&&CUENTA){ try{ await cr('movil',{p_partida:pid}); }catch(e){} }
 }
 window.LobbyOnline={ arranca:async function(){
   document.documentElement.classList.add('co-on');
-  if(!CUENTA){ sinCuenta(); return; }
+  if(LOCAL){ try{ const a0=avLocalLee(); if(a0){ ST.miAv=a0; window.__coMiAv=a0; } }catch(e){} }   /* (11-dic-2026) sin cuenta: partida individual en local (antes: «Entra primero en el portal») */
   if(esMovil()){ await pantallaMovil(); return; }
   if(QS.get('solo')==='1'){ raiz.style.visibility='hidden'; try{ PCOnline.previa(15); }catch(e){} }   /* (19-nov 22:31) la cuenta atrás desde el primer instante */
   { const r0=await cr('lista'); if(r0&&r0.ok){ ST.abierto=r0.abierto; ST.tester=r0.tester; } }
